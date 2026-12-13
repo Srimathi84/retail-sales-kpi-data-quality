@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Orders Data Quality Contract</title>
+<style>
+  :root { color-scheme: light; --ink:#1f2937; --muted:#64748b; --line:#e2e8f0; --accent:#2457a7; --soft:#f1f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f8fafc; color:var(--ink); font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1100px; margin:36px auto; padding:0 22px 48px; }
+  header { background:#fff; border:1px solid var(--line); border-radius:16px; padding:30px; margin-bottom:22px; }
+  h1 { margin:0 0 8px; font-size:clamp(1.8rem,4vw,2.5rem); line-height:1.2; }
+  .subtitle { color:var(--muted); margin:0; }
+  h2 { font-size:1.3rem; margin:30px 0 12px; }
+  .meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:22px; }
+  .meta div { background:var(--soft); border-radius:10px; padding:12px 14px; }
+  .meta strong { display:block; color:var(--muted); font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th,td { text-align:left; vertical-align:top; padding:11px 12px; border-bottom:1px solid var(--line); }
+  th { background:var(--soft); font-size:.82rem; text-transform:uppercase; letter-spacing:.04em; }
+  tr:last-child td { border-bottom:0; }
+  code { background:var(--soft); padding:2px 5px; border-radius:5px; font-size:.92em; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:99px; background:#eaf1ff; color:#1e4d91; font-size:.8rem; white-space:nowrap; }
+  ul { margin:8px 0 0; padding-left:22px; }
+  li { margin:7px 0; }
+  .allowed { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .allowed article { border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .allowed h3 { margin:0 0 7px; font-size:1rem; }
+  .allowed p { margin:0; color:var(--muted); }
+  footer { color:var(--muted); font-size:.85rem; margin-top:28px; }
+  @media (max-width:700px) { .table-wrap { overflow-x:auto; } table { min-width:780px; } header { padding:22px; } }
+  @media print { body { background:#fff; } main { margin:0 auto; } header,.panel { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Retail Orders Data Quality Contract</h1>
+  <p class="subtitle">Data standards, validation rules, handling policy, and production acceptance criteria.</p>
+  <div class="meta">
+    <div><strong>Contract name</strong>retail_orders_quality_contract</div>
+    <div><strong>Version</strong>1.0</div>
+    <div><strong>Owner</strong>Head of Commerce / Sales Operations Manager</div>
+    <div><strong>Source file</strong>retail-orders-raw.csv</div>
+    <div><strong>Refresh cadence</strong>Daily</div>
+    <div><strong>Record grain</strong>One order record per order_id</div>
+    <div><strong>Decision use</strong>Sales performance, product demand, and payment-status monitoring</div>
+  </div>
+</header>
+
+<section>
+<h2>Allowed values</h2>
+<div class="allowed">
+  <article><h3>Customer segment</h3><p>Student · Fresher · Professional</p></article>
+  <article><h3>Category</h3><p>Learning Kit · Course Access · Mentor Session</p></article>
+  <article><h3>Payment status</h3><p>Paid · Pending · Failed · Refunded</p></article>
+</div>
+</section>
+
+<section>
+<h2>Field definitions and validation rules</h2>
+<div class="panel table-wrap">
+<table>
+<thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Validation / rule</th><th>Normalization / policy</th><th>Severity</th></tr></thead>
+<tbody>
+<tr><td><code>order_id</code></td><td>String</td><td>Yes</td><td>Non-empty unique order identifier.</td><td>Must be unique.</td><td><span class="pill">Critical</span></td></tr>
+<tr><td><code>order_date</code></td><td>Date</td><td>Yes</td><td>Must parse and fall between 2025-01-01 and the current date. Accepted input format: ISO-8601 <code>YYYY-MM-DD</code> only.</td><td>Do not silently coerce invalid dates.</td><td><span class="pill">Critical</span></td></tr>
+<tr><td><code>customer_segment</code></td><td>Category</td><td>Yes</td><td>Student, Fresher, or Professional.</td><td>Trim whitespace and title-case for comparison; preserve raw source.</td><td><span class="pill">High</span></td></tr>
+<tr><td><code>city</code></td><td>String</td><td>Yes</td><td>Non-empty billing city.</td><td>Preserve raw source.</td><td><span class="pill">Medium</span></td></tr>
+<tr><td><code>category</code></td><td>Category</td><td>Yes</td><td>Learning Kit, Course Access, or Mentor Session.</td><td>Trim whitespace and title-case for comparison; preserve raw source.</td><td><span class="pill">High</span></td></tr>
+<tr><td><code>quantity</code></td><td>Integer</td><td>Yes</td><td>Numeric whole number greater than zero.</td><td>Invalid numeric values must be flagged, not silently coerced.</td><td><span class="pill">Critical</span></td></tr>
+<tr><td><code>unit_price</code></td><td>Decimal (INR)</td><td>Yes</td><td>Numeric amount greater than or equal to zero.</td><td>Invalid numeric values must be flagged, not silently coerced.</td><td><span class="pill">Critical</span></td></tr>
+<tr><td><code>discount_pct</code></td><td>Decimal</td><td>No</td><td>If supplied, numeric and between 0 and 100 inclusive.</td><td>Do not replace missing values with zero without business-owner approval.</td><td><span class="pill">High</span></td></tr>
+<tr><td><code>payment_status</code></td><td>Category</td><td>Yes</td><td>Paid, Pending, Failed, or Refunded.</td><td>Trim whitespace and title-case for comparison; preserve raw source.</td><td><span class="pill">High</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>Data quality dimensions</h2>
+<div class="panel">
+<ul>
+<li><strong>Completeness:</strong> Required fields populated; discount_pct missingness separately monitored.</li>
+<li><strong>Uniqueness:</strong> order_id unique.</li>
+<li><strong>Validity:</strong> Types, date range, allowed domains, numeric ranges, and positive quantity.</li>
+<li><strong>Consistency:</strong> Canonical category, segment, and payment-status values after normalization.</li>
+<li><strong>Freshness:</strong> Daily refresh; monitor age of latest valid order_date and source arrival time.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Handling policy</h2>
+<div class="panel">
+<ul>
+<li>Never overwrite raw source values.</li>
+<li>Flag duplicate order IDs; do not arbitrarily keep one duplicate.</li>
+<li>Flag invalid dates and invalid numeric values; do not silently coerce to business values.</li>
+<li>Normalize category and status text only in derived analysis columns.</li>
+<li>Exclude unresolved records from KPI calculations until corrected or approved.</li>
+<li>Missing discount_pct remains unknown and is excluded from net-sales KPIs until the owner confirms its meaning.</li>
+<li>Record refresh timestamp and source-file name with every production run.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Production acceptance criteria</h2>
+<div class="panel">
+<ul>
+<li>Critical checks (order_id, order_date, quantity, unit_price) have zero failures before production KPI publication.</li>
+<li>No duplicate order_id values remain unresolved.</li>
+<li>Every category and status maps to an allowed value.</li>
+<li>Missing discount_pct policy is explicitly approved by the business owner.</li>
+<li>Daily freshness SLA is agreed and monitored.</li>
+</ul>
+</div>
+</section>
+<footer>Generated from the supplied retail_orders_quality_contract.yaml source.</footer>
+</main>
+</body>
+</html>
